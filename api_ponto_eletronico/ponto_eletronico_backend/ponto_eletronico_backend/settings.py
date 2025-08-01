@@ -25,7 +25,10 @@ SECRET_KEY = 'django-insecure-r8ltmiso&b2exbf5puzv3nr_mwyy16pe*%f=rg^3azt3-4)q)o
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    '127.0.0.1',  
+    '10.0.2.2', 
+]
 
 
 # Application definition
@@ -39,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     #DRF
     'rest_framework',
+    'rest_framework.authtoken',
     #apps
     'api',
     

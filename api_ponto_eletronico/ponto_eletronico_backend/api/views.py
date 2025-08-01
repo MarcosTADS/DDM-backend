@@ -10,30 +10,40 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework import viewsets,status
+from rest_framework.views import APIView
 #APP IMPORTS
-from .serializers import MeuUsuariaSerializer
-from .models import *
+from .serializers import BolsistaSerializer
+from .models import Bolsista
 
 
+class LoginView(APIView):
+    permission_classes = [] 
+    authentication_classes = []
 
-class MeuUsuarioViewSet(viewsets.ModelViewSet):
-    queryset = Bolsista.objects.all()
-    serializer_class = MeuUsuariaSerializer
+    def post(self, request):
+        matricula = request.data.get('matricula')
+        password = request.data.get('password')
 
-    @api_view(['POST'])
-    def login(request):
-        bolsista = get_object_or_404(Bolsista, username=request.data['username'])
-        if not bolsista.check_password(request.data['password']):
-            return Response({'message':'Not Found'}, status=status.HTTP_400_BAD_REQUEST)
+        if not matricula or not password:
+            return Response({'error': 'Matrícula e senha são obrigatórios.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            bolsista = Bolsista.objects.get(matricula=matricula)
+        except Bolsista.DoesNotExist:
+            return Response({'error': 'Credenciais inválidas.'}, status=status.HTTP_404_NOT_FOUND)
+        
+        if not bolsista.check_password(password):
+            return Response({'error': 'Credenciais inválidas.'}, status=status.HTTP_404_NOT_FOUND)
         
         token, created = Token.objects.get_or_create(user=bolsista)
-        serializer = MeuUsuariaSerializer(instance=bolsista)
-        return Response({'token':token.key, 'user':serializer.data})
+        serializer = BolsistaSerializer(instance=bolsista)
 
+        return Response({
+            'token': token.key, 
+            'user': serializer.data
+        })
 
-
-    @action(detail=True, methods=['GET'])
-    @authentication_classes([TokenAuthentication, SessionAuthentication]) #Verifica se o usuário tem um token válido
-    @permission_classes([IsAuthenticated]) #Verifica se o usuário passou na validação dos métodos do @authentication_classes
-    def test_token(request):
-        return Response("passou para {}".format(request.user.matricula))
+class BolsistaViewSet(viewsets.ModelViewSet):
+    queryset = Bolsista.objects.all()
+    serializer_class = BolsistaSerializer
+    permission_classes = [IsAuthenticated] 
